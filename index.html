@@ -6,21 +6,23 @@
     <div class="brand-mark">🏏</div>
     <p class="eyebrow">BOX PREMIER LEAGUE</p>
     <h1>Welcome to <em>BPL.</em></h1>
-    <p class="hero-copy">Sign in with your mobile number. We’ll send a one-time password.</p>
-    <label>Mobile number<input id="authPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number" maxlength="16" required></label>
-    <div id="authRegistration" class="auth-registration hidden">
-      <label>Player name<input id="authName" maxlength="60" autocomplete="name" placeholder="Your full name"></label>
-      <label>Playing style<select id="authStyle"><option value="batter">Batter</option><option value="bowler">Bowler</option><option value="all_rounder">All-rounder</option><option value="wicketkeeper">Wicketkeeper</option></select></label>
-      <p class="hint">New players must verify their phone and wait for admin approval.</p><button id="authCreateProfile" class="primary full hidden">Submit registration</button>
+    <p class="hero-copy">Your player name and personal access code are your BPL login.</p>
+    <form id="loginForm">
+      <label>Player name<input id="loginName" maxlength="60" autocomplete="username" placeholder="Enter your registered name" required></label>
+      <label>Permanent player code<input id="loginCode" type="password" inputmode="text" autocomplete="current-password" maxlength="16" placeholder="12-character code" required></label>
+      <button id="loginButton" class="primary full" type="submit">Sign in to BPL</button>
+    </form>
+    <p class="hint">Keep your personal code private. If you lose it, contact the admin for a reset.</p>
+    <div class="auth-registration">
+      <h3>New to BPL?</h3>
+      <p class="hint">Request to join. The admin must approve you before you receive your personal player code.</p>
+      <form id="joinRequestForm">
+        <label>Your name<input id="joinName" maxlength="60" autocomplete="name" placeholder="Enter your full name" required></label>
+        <label>Playing style<select id="joinStyle"><option value="batter">Batter</option><option value="bowler">Bowler</option><option value="all_rounder">All-rounder</option><option value="wicketkeeper">Wicketkeeper</option></select></label>
+        <button id="joinButton" class="ghost full" type="submit">Request to join</button>
+      </form>
     </div>
-    <button id="authSendOtp" class="primary full">Send OTP</button>
-    <div id="authOtpStep" class="hidden">
-      <label>6-digit OTP<input id="authOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter OTP"></label>
-      <button id="authVerifyOtp" class="primary full">Verify and continue</button>
-      <button id="authResend" class="ghost full">Resend OTP</button>
-    </div>
-    <p id="authMessage" class="auth-message" role="status" aria-live="polite">Secure phone verification required.</p>
-    <p class="hint">Registration is open, but league access requires admin approval.</p>
+    <p id="authMessage" class="auth-message" role="status" aria-live="polite">Registration is open. League access requires admin approval.</p>
   </div>
 </section>
 <main class="shell"><section class="hero"><div><p class="eyebrow">YOUR CRICKET. YOUR LEAGUE.</p><h1>Every run tells<br><em>a story.</em></h1><p class="hero-copy">Track matches, players and weekly bragging rights.</p></div><div class="hero-ball">🏏</div></section>
