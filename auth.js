@@ -39,7 +39,7 @@
   }
   async function enterApp(session, profile) {
     if(!profile) return;
-    if(profile.approval_status==="pending") { showGate(true); say("Your phone is verified. Your registration is waiting for admin approval."); return; }
+    if(profile.approval_status==="pending") { showGate(true); $("authSignOut")?.classList.remove("hidden"); say("Your phone is verified. Your registration is waiting for admin approval."); return; }
     if(profile.approval_status==="rejected") { await client.auth.signOut(); showGate(true); say("Your registration was not approved. Please contact the league admin.",true); return; }
     window.bplAuth={client,session,profile};
     document.body.dataset.bplRole=profile.role;
