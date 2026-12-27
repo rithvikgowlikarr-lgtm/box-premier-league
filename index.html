@@ -22,6 +22,19 @@
         <button id="joinButton" class="ghost full" type="submit">Request to join</button>
       </form>
     </div>
+    <details class="auth-registration">
+      <summary>First-time league admin setup</summary>
+      <p class="hint">Use the one-time setup key supplied by the project owner to create the first administrator account.</p>
+      <form id="firstAdminSetupForm">
+        <label>Admin display name<input id="setupAdminName" maxlength="60" value="Rithvik" required></label>
+        <label>One-time setup key<input id="setupToken" type="password" autocomplete="off" maxlength="64" placeholder="Paste the one-time setup key" required></label>
+        <button id="setupAdminButton" class="ghost full" type="submit">Initialize first admin</button>
+      </form>
+      <div id="adminCodeResult" class="hidden">
+        <p class="hint" id="adminCodeHint"></p>
+        <strong id="adminCodeValue" class="admin-code-value"></strong>
+      </div>
+    </details>
     <p id="authMessage" class="auth-message" role="status" aria-live="polite">Registration is open. League access requires admin approval.</p>
   </div>
 </section>
