@@ -16,7 +16,7 @@ A mobile-friendly Progressive Web App for recording tennis-ball cricket matches.
 - Individual player dashboard preview with personal batting, bowling and fielding snapshots.
 - League centre with a season batting leaderboard and completed-match results.
 - Registration request form and local admin approval queue.
-- These account screens are currently a local-device prototype only. They do not send SMS OTPs, authenticate real users, or sync registration requests across devices. Do not use the local preview as a security boundary.
+- Registration uses player name and playing style only; no phone number or OTP. Admin approval is required. These account screens are currently a local-device prototype only and do not sync registration requests across devices. Selecting a name is profile selection, not secure authentication; anyone who knows a player name may be able to open that profile.
 
 ## Important limitations
 - Data is currently stored in one browser on one device; other players do not see updates.
@@ -26,4 +26,4 @@ A mobile-friendly Progressive Web App for recording tennis-ball cricket matches.
 ## Deploy
 Static app; no build command required. Deploy the repository root on Vercel. Open the resulting URL in iPhone Safari, tap Share, then Add to Home Screen.
 
-Real mobile OTP authentication, role enforcement, shared registration approvals, cloud database, shared live scoring and backups are planned for the cloud stage.
+Cloud database, shared registration approvals, shared live scoring and backups are planned for the cloud stage. Since this is a friends league, the current login design uses approved player-name selection rather than phone OTP; secure identity checks are intentionally not included unless the league later needs them.
