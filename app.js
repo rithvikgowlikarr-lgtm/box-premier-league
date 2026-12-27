@@ -68,27 +68,42 @@ function renderLeagueCentre(){
  if(board){const rows=players.sort((a,b)=>b.runs-a.runs||b.wickets-a.wickets);board.innerHTML=rows.length?'<div class="league-table"><div class="league-row league-head"><span>RANK / PLAYER</span><span>RUNS</span><span>WICKETS</span><span>SR</span></div>'+rows.map((p,i)=>'<div class="league-row"><b>#'+(i+1)+' '+esc(p.name)+'</b><span>'+p.runs+'</span><span>'+p.wickets+'</span><span>'+(p.balls?(p.runs/p.balls*100).toFixed(1):"0.0")+'</span></div>').join("")+'</div>':"Add players to start the leaderboard."}
  const results=$("leagueResults");if(results)results.innerHTML=done.length?done.slice(0,8).map(m=>'<div class="board-row"><strong>'+esc(m.teamA.name)+' vs '+esc(m.teamB.name)+'</strong><span>'+esc(m.result||"Completed")+'</span></div>').join(""):"No completed matches yet.";
 }
-function renderAdminCentre(){
+async function renderAdminCentre(){
  const queue=$("registrationQueue");if(!queue)return;
- const pending=state.registrationRequests.filter(r=>r.status==="Pending");
+ const auth=window.bplAuth;
+ if(!auth||auth.profile.role!=="admin"){queue.textContent="Admin access only.";return;}
+ queue.textContent="Loading registration requests…";
+ const {data,error}=await auth.client.from("registration_requests")
+   .select("id,display_name,playing_style,status,created_at")
+   .order("created_at",{ascending:false}).limit(100);
+ if(error){queue.textContent="Could not load requests: "+error.message;return;}
+ const rows=data||[],pending=rows.filter(r=>r.status==="pending");
  $("pendingCount").textContent=pending.length+" PENDING";
- queue.innerHTML=state.registrationRequests.length?state.registrationRequests.map(r=>'<div class="request-row"><div><strong>'+esc(r.name)+'</strong><small>'+esc(r.phone)+' · '+esc(r.style)+' · '+esc(r.status)+'</small></div>'+(r.status==="Pending"?'<div class="request-actions"><button class="primary" onclick="approveRequest(\''+r.id+'\')">Approve</button><button class="remove" onclick="rejectRequest(\''+r.id+'\')">Reject</button></div>':'<span class="pill">'+esc(r.status.toUpperCase())+'</span>')+'</div>').join(""):"No registration requests.";
+ queue.innerHTML=rows.length?rows.map(r=>'<div class="request-row"><div><strong>'+esc(r.display_name)+'</strong><small>'+esc(r.playing_style.replace("_"," "))+' · '+esc(r.status)+' · '+new Date(r.created_at).toLocaleDateString()+'</small></div>'+(r.status==="pending"?'<div class="request-actions"><button class="primary" onclick="approveCloudRequest(\\''+r.id+'\\')">Approve & issue code</button><button class="remove" onclick="rejectCloudRequest(\\''+r.id+'\\')">Reject</button></div>':'<span class="pill">'+esc(r.status.toUpperCase())+'</span>')+'</div>').join(""):"No registration requests yet.";
 }
-$("registrationForm")?.addEventListener("submit",e=>{
- e.preventDefault();
- const name=$("requestName").value.trim(),style=$("requestStyle").value;
- if(!name)return alert("Enter your player name.");
- const key=name.toLocaleLowerCase();
- if(state.players.some(p=>p.name.trim().toLocaleLowerCase()===key)||state.registrationRequests.some(r=>r.name.trim().toLocaleLowerCase()===key&&r.status!=="Rejected"))return alert("A player or pending request already exists with this name. Contact the admin if you need help.");
- state.registrationRequests.unshift({id:crypto.randomUUID(),name,style,status:"Pending",requestedAt:new Date().toISOString()});
- $("registrationForm").reset();save();renderAdminCentre();alert("Registration request saved in this device's preview queue.");
-});
-window.approveRequest=id=>{
- const r=state.registrationRequests.find(x=>x.id===id);if(!r||r.status!=="Pending")return;
- if(state.players.some(p=>p.name.trim().toLocaleLowerCase()===r.name.trim().toLocaleLowerCase()))return alert("A player with this name already exists.");
- state.players.push({id:crypto.randomUUID(),name:r.name,style:r.style,approvedAt:new Date().toISOString()});r.status="Approved";r.reviewedAt=new Date().toISOString();save();render();alert(r.name+" approved in local preview.");
+window.approveCloudRequest=async id=>{
+ const auth=window.bplAuth;if(!auth||auth.profile.role!=="admin")return alert("Admin access required.");
+ const {data,error}=await auth.client.functions.invoke("approve-player",{body:{request_id:id}});
+ if(error||!data?.access_code)return alert(data?.error||error?.message||"Could not approve this player.");
+ let copied=false;try{await navigator.clipboard.writeText(data.access_code);copied=true;}catch{}
+ alert(data.player_name+" is approved.\\n\\nPermanent player code:\\n"+data.access_code+"\\n\\n"+(copied?"Code copied to clipboard. ":"Copy and share this code privately. ")+"It will not be shown again.");
+ await renderAdminCentre();
 };
-window.rejectRequest=id=>{const r=state.registrationRequests.find(x=>x.id===id);if(!r||r.status!=="Pending")return;r.status="Rejected";r.reviewedAt=new Date().toISOString();save();renderAdminCentre()};
+window.rejectCloudRequest=async id=>{
+ const auth=window.bplAuth;if(!auth||auth.profile.role!=="admin")return alert("Admin access required.");
+ const {error}=await auth.client.from("registration_requests").update({status:"rejected",reviewed_at:new Date().toISOString(),reviewed_by:auth.session.user.id}).eq("id",id).eq("status","pending");
+ if(error)return alert("Could not reject request: "+error.message);
+ await renderAdminCentre();
+};
+$("registrationForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const auth=window.bplAuth;if(!auth)return alert("Sign in first.");
+ const display_name=$("requestName").value.trim(),playing_style=$("requestStyle").value;
+ if(display_name.length<2)return alert("Enter your player name.");
+ const {error}=await auth.client.from("registration_requests").insert({display_name,playing_style});
+ if(error)return alert(error.code==="23505"?"A request or player with this name already exists.":error.message);
+ $("registrationForm").reset();alert("Registration request submitted for admin review.");
+});
 
 window.removePlayer=removePlayer;window.resumeMatch=id=>{const m=state.matches.find(x=>x.id===id);if(!m)return;if(m.completed)return alert("This match is completed.");state.active=id;save();tab("scoring");setupPlayers(m)};
 render();
@@ -102,7 +117,7 @@ window.addEventListener("bpl-auth-ready",async e=>{
       if(existing){existing.authUserId=profile.user_id;existing.style=profile.playing_style;}
       else state.players.push({id:profile.user_id,authUserId:profile.user_id,name:profile.display_name,style:profile.playing_style});
     });
-    save();render();
+    save();render();await renderAdminCentre();
   }catch(err){console.error("BPL player sync:",err);$("saveStatus").textContent="Cloud player sync needs attention";}
 });
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
