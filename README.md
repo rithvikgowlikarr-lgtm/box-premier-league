@@ -12,16 +12,22 @@ A mobile-friendly Progressive Web App for recording tennis-ball cricket matches.
 - Player batting leaderboard with runs, balls, boundaries and strike rate.
 - Offline app shell and local-device saving.
 
-## New player and league preview (local prototype)
-- Individual player dashboard preview with personal batting, bowling and fielding snapshots.
-- League centre with a season batting leaderboard and completed-match results.
-- Registration request form and local admin approval queue.
-- Registration uses player name and playing style only; no phone number or OTP. Admin approval is required. These account screens are currently a local-device prototype only and do not sync registration requests across devices. Selecting a name is profile selection, not secure authentication; anyone who knows a player name may be able to open that profile.
+## Player-code authentication and registration
+- New players request access with their name and playing style.
+- An admin reviews each request and approves or rejects it.
+- Approval creates a Supabase Auth account and generates a unique 12-character permanent player code.
+- Players sign in with their registered name and permanent code. The same code works on a new device until an admin resets/revokes the account.
+- Codes are generated with a cryptographically secure random generator, stored only as Supabase Auth password hashes, and shown to the admin once at approval. Share codes privately.
+- Login attempts are rate-limited by IP hash. Never store or commit player codes in the app or database.
+- The Supabase Edge Functions `player-login` and `approve-player` implement login and admin-only code issuance.
+- The browser uses the Supabase publishable key only; secret/service-role keys stay server-side.
 
-## Important limitations
-- Data is currently stored in one browser on one device; other players do not see updates.
-- Bowling and fielding scorecards, advanced dismissal handling, editing completed scorecards, weekly team shuffling, points tables, accounts, admin roles, cloud sync and backups still need development.
-- This version is an active prototype. Verify scoring and match records before using it as the official league record.
+## Current limitations
+- Registration requests and player profiles are cloud-backed. Match scoring, fixtures and scorecards are still stored locally on the device; shared live scoring is not yet implemented.
+- The first admin account still needs a secure bootstrap/setup in Supabase before the approval queue can be used.
+- Configure an admin profile with role `admin` only through a trusted project-owner process. Never expose role selection during public registration.
+- Verify the login and approval flow with test accounts on multiple phones before production use.
+- Weekly points, team points, player code reset UI, and complete cloud score synchronization remain in development.
 
 ## Deploy
 Static app; no build command required. Deploy the repository root on Vercel. Open the resulting URL in iPhone Safari, tap Share, then Add to Home Screen.
