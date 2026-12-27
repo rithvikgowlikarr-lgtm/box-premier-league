@@ -92,6 +92,19 @@ window.rejectRequest=id=>{const r=state.registrationRequests.find(x=>x.id===id);
 
 window.removePlayer=removePlayer;window.resumeMatch=id=>{const m=state.matches.find(x=>x.id===id);if(!m)return;if(m.completed)return alert("This match is completed.");state.active=id;save();tab("scoring");setupPlayers(m)};
 render();
+window.addEventListener("bpl-auth-ready",async e=>{
+  const auth=e.detail;
+  try{
+    const {data,error}=await auth.client.from("profiles").select("user_id,display_name,playing_style,role").eq("approval_status","approved");
+    if(error) throw error;
+    (data||[]).forEach(profile=>{
+      const existing=state.players.find(p=>p.name.trim().toLowerCase()===profile.display_name.trim().toLowerCase());
+      if(existing){existing.authUserId=profile.user_id;existing.style=profile.playing_style;}
+      else state.players.push({id:profile.user_id,authUserId:profile.user_id,name:profile.display_name,style:profile.playing_style});
+    });
+    save();render();
+  }catch(err){console.error("BPL player sync:",err);$("saveStatus").textContent="Cloud player sync needs attention";}
+});
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installBtn").classList.remove("hidden")});
 $("installBtn").onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("installBtn").classList.add("hidden")};
