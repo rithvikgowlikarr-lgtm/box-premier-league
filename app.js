@@ -77,7 +77,7 @@ function renderAdminCentre(){
 $("registrationForm")?.addEventListener("submit",e=>{
  e.preventDefault();
  const name=$("requestName").value.trim(),phone=$("requestPhone").value.trim(),style=$("requestStyle").value;
- if(!name||!/^\\d{10}$/.test(phone))return alert("Enter a name and a valid 10-digit mobile number.");
+ if(!name||!/^\d{10}$/.test(phone))return alert("Enter a name and a valid 10-digit mobile number.");
  if(state.players.some(p=>p.phone===phone)||state.registrationRequests.some(r=>r.phone===phone&&r.status!=="Rejected"))return alert("A player or registration request already exists for this mobile number.");
  state.registrationRequests.unshift({id:crypto.randomUUID(),name,phone,style,status:"Pending",requestedAt:new Date().toISOString()});
  $("registrationForm").reset();save();renderAdminCentre();alert("Registration request saved in this device's preview queue.");
