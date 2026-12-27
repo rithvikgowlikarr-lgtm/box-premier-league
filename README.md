@@ -27,3 +27,14 @@ A mobile-friendly Progressive Web App for recording tennis-ball cricket matches.
 Static app; no build command required. Deploy the repository root on Vercel. Open the resulting URL in iPhone Safari, tap Share, then Add to Home Screen.
 
 Cloud database, shared registration approvals, shared live scoring and backups are planned for the cloud stage. Since this is a friends league, the current login design uses approved player-name selection rather than phone OTP; secure identity checks are intentionally not included unless the league later needs them.
+
+
+## Cloud authentication foundation
+- Supabase project: `box-premier-league` (Mumbai region).
+- Phone-number OTP login is wired through Supabase Auth; new users submit name and playing style after phone verification.
+- New registrations are created as pending and cannot enter the league until an admin approves them.
+- The browser uses the Supabase publishable key only; never put a service-role key in frontend code.
+- Before OTP can send real SMS, enable Phone provider in Supabase Auth and configure a supported SMS provider. For India, review TRAI/DLT requirements and configure CAPTCHA/rate limits before public use.
+- The database has RLS policies for approved players, admin-only settings/points management, and delivery audit history.
+- Full cloud match/delivery synchronization and admin approval UI are still being completed. Match scoring in this build remains local until that sync is implemented and tested.
+- The first admin must be promoted securely after their phone account is created and verified; do not expose an admin role selector in public registration.
