@@ -79,7 +79,7 @@ async function renderAdminCentre(){
  if(error){queue.textContent="Could not load requests: "+error.message;return;}
  const rows=data||[],pending=rows.filter(r=>r.status==="pending");
  $("pendingCount").textContent=pending.length+" PENDING";
- queue.innerHTML=rows.length?rows.map(r=>'<div class="request-row"><div><strong>'+esc(r.display_name)+'</strong><small>'+esc(r.playing_style.replace("_"," "))+' · '+esc(r.status)+' · '+new Date(r.created_at).toLocaleDateString()+'</small></div>'+(r.status==="pending"?'<div class="request-actions"><button class="primary" onclick="approveCloudRequest(\\''+r.id+'\\')">Approve & issue code</button><button class="remove" onclick="rejectCloudRequest(\\''+r.id+'\\')">Reject</button></div>':'<span class="pill">'+esc(r.status.toUpperCase())+'</span>')+'</div>').join(""):"No registration requests yet.";
+ queue.innerHTML=rows.length?rows.map(r=>'<div class="request-row"><div><strong>'+esc(r.display_name)+'</strong><small>'+esc(r.playing_style.replace("_"," "))+' · '+esc(r.status)+' · '+new Date(r.created_at).toLocaleDateString()+'</small></div>'+(r.status==="pending"?'<div class="request-actions"><button class="primary" onclick="approveCloudRequest(\''+r.id+'\')">Approve & issue code</button><button class="remove" onclick="rejectCloudRequest(\''+r.id+'\')">Reject</button></div>':'<span class="pill">'+esc(r.status.toUpperCase())+'</span>')+'</div>').join(""):"No registration requests yet.";
 }
 window.approveCloudRequest=async id=>{
  const auth=window.bplAuth;if(!auth||auth.profile.role!=="admin")return alert("Admin access required.");
