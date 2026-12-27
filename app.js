@@ -76,16 +76,17 @@ function renderAdminCentre(){
 }
 $("registrationForm")?.addEventListener("submit",e=>{
  e.preventDefault();
- const name=$("requestName").value.trim(),phone=$("requestPhone").value.trim(),style=$("requestStyle").value;
- if(!name||!/^\d{10}$/.test(phone))return alert("Enter a name and a valid 10-digit mobile number.");
- if(state.players.some(p=>p.phone===phone)||state.registrationRequests.some(r=>r.phone===phone&&r.status!=="Rejected"))return alert("A player or registration request already exists for this mobile number.");
- state.registrationRequests.unshift({id:crypto.randomUUID(),name,phone,style,status:"Pending",requestedAt:new Date().toISOString()});
+ const name=$("requestName").value.trim(),style=$("requestStyle").value;
+ if(!name)return alert("Enter your player name.");
+ const key=name.toLocaleLowerCase();
+ if(state.players.some(p=>p.name.trim().toLocaleLowerCase()===key)||state.registrationRequests.some(r=>r.name.trim().toLocaleLowerCase()===key&&r.status!=="Rejected"))return alert("A player or pending request already exists with this name. Contact the admin if you need help.");
+ state.registrationRequests.unshift({id:crypto.randomUUID(),name,style,status:"Pending",requestedAt:new Date().toISOString()});
  $("registrationForm").reset();save();renderAdminCentre();alert("Registration request saved in this device's preview queue.");
 });
 window.approveRequest=id=>{
  const r=state.registrationRequests.find(x=>x.id===id);if(!r||r.status!=="Pending")return;
- if(state.players.some(p=>p.phone===r.phone))return alert("A player already exists with this number.");
- state.players.push({id:crypto.randomUUID(),name:r.name,phone:r.phone,style:r.style,approvedAt:new Date().toISOString()});r.status="Approved";r.reviewedAt=new Date().toISOString();save();render();alert(r.name+" approved in local preview.");
+ if(state.players.some(p=>p.name.trim().toLocaleLowerCase()===r.name.trim().toLocaleLowerCase()))return alert("A player with this name already exists.");
+ state.players.push({id:crypto.randomUUID(),name:r.name,style:r.style,approvedAt:new Date().toISOString()});r.status="Approved";r.reviewedAt=new Date().toISOString();save();render();alert(r.name+" approved in local preview.");
 };
 window.rejectRequest=id=>{const r=state.registrationRequests.find(x=>x.id===id);if(!r||r.status!=="Pending")return;r.status="Rejected";r.reviewedAt=new Date().toISOString();save();renderAdminCentre()};
 
