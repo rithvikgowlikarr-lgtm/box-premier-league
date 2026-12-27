@@ -3,7 +3,7 @@
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_1vjeGy6NppTqBrsD49aNtg_f8BPW70J";
   const client = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   const $ = id => document.getElementById(id);
-  let pendingPhone = "";
+  let pendingPhone = "";\n  let verifiedSession = null;
   const say = (message, error=false) => {
     const el=$("authMessage"); if(el){el.textContent=message;el.className=error?"auth-message error":"auth-message";}
   };
@@ -20,13 +20,13 @@
     document.querySelector("main.shell")?.classList.toggle("hidden",show);
     document.querySelector("footer")?.classList.toggle("hidden",show);
   }
-  async function checkProfile(session) {
+  async function checkProfile(session) {\n    verifiedSession=session;
     const {data,error}=await client.from("profiles").select("user_id,display_name,playing_style,approval_status,role").eq("user_id",session.user.id).maybeSingle();
     if(error) throw error;
     if(!data) {
       const name=$("authName").value.trim();
       const style=$("authStyle").value;
-      if(!name) { say("OTP verified. Enter your player name and playing style to submit registration."); $("authRegistration").classList.remove("hidden"); return null; }
+      if(!name) { say("OTP verified. Enter your player name and playing style, then submit registration."); $("authRegistration").classList.remove("hidden"); $("authCreateProfile").classList.remove("hidden"); return null; }
       const {data:created,error:insertError}=await client.from("profiles").insert({
         user_id:session.user.id,display_name:name,playing_style:style,approval_status:"pending",role:"player"
       }).select().single();
@@ -43,7 +43,7 @@
     document.body.dataset.bplRole=profile.role;
     showGate(false);
     document.querySelectorAll('[data-tab="admin"]').forEach(el=>el.classList.toggle("hidden",profile.role!=="admin"));
-    $("authAccount")?.classList.remove("hidden");
+    $("authAccount")?.classList.remove("hidden");\n    $("authSignOut")?.classList.remove("hidden");
     if($("authAccount")) $("authAccount").textContent=profile.display_name+" · "+profile.role;
     window.dispatchEvent(new CustomEvent("bpl-auth-ready",{detail:window.bplAuth}));
   }
@@ -76,8 +76,8 @@
     if(!client){showGate(true);say("Could not initialize secure login.",true);return;}
     $("authSendOtp")?.addEventListener("click",sendOtp);
     $("authVerifyOtp")?.addEventListener("click",verifyOtp);
-    $("authResend")?.addEventListener("click",sendOtp);
-    $("authSignOut")?.addEventListener("click",async()=>{await client.auth.signOut();window.bplAuth=null;showGate(true);$("authAccount")?.classList.add("hidden");});
+    $("authResend")?.addEventListener("click",sendOtp);\n    $("authCreateProfile")?.addEventListener("click",async()=>{\n      try { if(!verifiedSession) throw new Error("Verify your phone first."); const name=$("authName").value.trim(); if(name.length<2) throw new Error("Enter your full name."); const {data,error}=await client.from("profiles").insert({user_id:verifiedSession.user.id,display_name:name,playing_style:$("authStyle").value,approval_status:"pending",role:"player"}).select().single(); if(error) throw error; $("authCreateProfile").classList.add("hidden"); await enterApp(verifiedSession,data); } catch(e){say(e.message||"Could not submit registration.",true);} });
+    $("authSignOut")?.addEventListener("click",async()=>{await client.auth.signOut();window.bplAuth=null;showGate(true);$("authAccount")?.classList.add("hidden");$("authSignOut")?.classList.add("hidden");});
     const {data:{session}}=await client.auth.getSession();
     if(session) await resume(session); else showGate(true);
     client.auth.onAuthStateChange((_event,session)=>{if(!session){window.bplAuth=null;showGate(true);}});
