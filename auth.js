@@ -31,6 +31,40 @@
     if ($("authAccount")) $("authAccount").textContent = profile.display_name + " · " + profile.role;
     window.dispatchEvent(new CustomEvent("bpl-auth-ready", { detail: window.bplAuth }));
   }
+
+  async function initializeFirstAdmin(e) {
+    e.preventDefault();
+    const name = $("setupAdminName").value.trim();
+    const setup_token = $("setupToken").value.trim();
+    $("setupAdminButton").disabled = true;
+    say("Creating the first BPL admin account…");
+    try {
+      const { data, error } = await client.functions.invoke("initialize-first-admin", {
+        body: { name, email: "rithvikgowlikarr@gmail.com", setup_token }
+      });
+      if (error || !data?.access_code) throw new Error(data?.error || error?.message || "Could not initialize admin.");
+      $("setupToken").value = "";
+      $("adminCodeResult").classList.remove("hidden");
+      $("adminCodeValue").textContent = data.access_code;
+      $("adminCodeHint").textContent = "Save this code securely. It will only be shown once.";
+      $("loginName").value = data.admin_name;
+      $("loginCode").value = data.access_code;
+      say("First admin account created. Signing you in…");
+      const loginResult = await client.functions.invoke("player-login", { body: { name: data.admin_name, code: data.access_code } });
+      if (loginResult.error || !loginResult.data?.session) throw new Error("Admin created. Save the code above, then sign in manually.");
+      const { data: sessionData, error: sessionError } = await client.auth.setSession({
+        access_token: loginResult.data.session.access_token,
+        refresh_token: loginResult.data.session.refresh_token
+      });
+      if (sessionError || !sessionData.session) throw sessionError || new Error("Admin created. Save the code above and sign in manually.");
+      await enterApp(sessionData.session);
+    } catch (err) {
+      say(err.message || "Unable to initialize the admin account.", true);
+    } finally {
+      $("setupAdminButton").disabled = false;
+    }
+  }
+
   async function login(e) {
     e.preventDefault();
     const name = $("loginName").value.trim();
@@ -81,6 +115,7 @@
   document.addEventListener("DOMContentLoaded", async () => {
     if (!client) { showGate(true); say("Could not initialize BPL login. Refresh and try again.", true); return; }
     $("loginForm")?.addEventListener("submit", login);
+    $("firstAdminSetupForm")?.addEventListener("submit", initializeFirstAdmin);
     $("joinRequestForm")?.addEventListener("submit", requestJoin);
     $("authSignOut")?.addEventListener("click", async () => {
       await client.auth.signOut();
